@@ -233,6 +233,10 @@ export function explainDbError(error: { message?: string; code?: string } | null
   if (/demande(s)?_modif/i.test(msg) && (['42P01', '42703', 'PGRST200', 'PGRST202', 'PGRST204', 'PGRST205'].includes(error.code || '') || /does not exist|Could not find/i.test(msg))) {
     return "Les demandes de modification nécessitent la mise à jour de la base de données. Exécutez le script supabase/migrations/20261031_demandes_modification.sql dans Supabase.";
   }
+  // Fonctions de facturation du séjour absentes
+  if (/(sejour_a_facturer|facturer_sejour)/i.test(msg) && (error.code === 'PGRST202' || /does not exist|Could not find/i.test(msg))) {
+    return "La facturation du séjour nécessite la mise à jour de la base de données. Exécutez le script supabase/migrations/20261207_facturation_sejour_medecin_chef.sql dans Supabase.";
+  }
   // Fonction de base de données absente : script de sécurité non exécuté
   if (error.code === 'PGRST202' || /Could not find the function/i.test(msg)) {
     return "Cette opération nécessite la mise à jour de sécurité de la base. Exécutez le script supabase/migrations/20261010_securite_roles.sql dans Supabase.";

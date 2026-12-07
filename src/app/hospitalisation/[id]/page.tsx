@@ -14,9 +14,10 @@ import Pagination from '@/components/ui/Pagination';
 import { usePagination } from '@/lib/usePagination';
 import { useAuth } from '@/contexts/AuthContext';
 import { useConfirm } from '@/context/ConfirmContext';
-import { roleLabels, hasAccess } from '@/lib/role-permissions';
+import { roleLabels, hasAccess, canBillSejour } from '@/lib/role-permissions';
 import { buildAdmissionDocumentPdf } from '@/lib/document-models';
 import Modal from '@/components/ui/Modal';
+import FacturerSejourModal from '@/components/hospitalisation/FacturerSejourModal';
 import MedicalAlerts from '@/components/patients/MedicalAlerts';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { HOSP_STATUTS, SUIVI_TYPES, statusBadge, formatDate, formatTime, formatDateTime, getAge, daysBetween, explainDbError } from '@/lib/format';
@@ -44,6 +45,7 @@ export default function HospitalisationDetailPage() {
   const [showTransfer, setShowTransfer] = useState(false);
   const [litsDispo, setLitsDispo] = useState<any[]>([]);
   const [newLitId, setNewLitId] = useState('');
+  const [showFacturation, setShowFacturation] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -166,9 +168,15 @@ export default function HospitalisationDetailPage() {
     }
   };
 
-  // Les journées déjà facturées sont déduites automatiquement par la base
+  // Les journées déjà facturées sont déduites automatiquement par la base.
+  // La caisse ouvre la facture complète ; le médecin chef (sans module Facturation)
+  // facture seulement les journées, au tarif du catalogue.
   const handleFacturer = () => {
-    router.push(`/facturation/nouvelle?hospitalisation_id=${id}`);
+    if (profile && hasAccess(profile.role, 'facturation')) {
+      router.push(`/facturation/nouvelle?hospitalisation_id=${id}`);
+    } else {
+      setShowFacturation(true);
+    }
   };
 
   const visibleSuivis = suivis.filter((s) => filterType === 'tous' || s.type === filterType);
@@ -197,7 +205,7 @@ export default function HospitalisationDetailPage() {
   const patient = hosp.patients || {};
   const age = getAge(patient.date_naissance);
   const jours = daysBetween(hosp.date_admission, hosp.date_sortie || new Date());
-  const canBill = profile ? hasAccess(profile.role, 'facturation') : false;
+  const canBill = canBillSejour(profile?.role);
 
   return (
     <div className="animate-fade-in">
@@ -439,6 +447,10 @@ export default function HospitalisationDetailPage() {
           </div>
         )}
       </Modal>
+
+      {canBill && showFacturation && (
+        <FacturerSejourModal hospitalisationId={String(id)} onClose={() => setShowFacturation(false)} />
+      )}
     </div>
   );
 }

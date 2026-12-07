@@ -132,6 +132,14 @@ export function canManageTarifs(role?: RolePersonnel | null): boolean {
   return role === 'super_admin' || role === 'admin';
 }
 
+/**
+ * Facturation des journées d'un séjour (fonction facturer_sejour de la base) :
+ * la caisse, et le médecin chef qui n'a pas accès au reste du module Facturation.
+ */
+export function canBillSejour(role?: RolePersonnel | null): boolean {
+  return role === 'super_admin' || role === 'admin' || role === 'caissier' || role === 'medecin_chef';
+}
+
 /** Seuls les administrateurs suppriment une facture, et seulement une facture annulée sans paiement. */
 export function canDeleteFacture(role: RolePersonnel | null | undefined, facture: { statut: string; paiements?: unknown[] | null }): boolean {
   return (role === 'super_admin' || role === 'admin') && facture.statut === 'annulée' && !(facture.paiements || []).length;

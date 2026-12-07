@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RolePersonnel } from '@/types';
 import {
-  canCancelOperationAssurance, canDeleteDepense, canDeleteFacture, canEditDepense, canManageAssureurs, canManagePatients,
+  canBillSejour, canCancelOperationAssurance, canDeleteDepense, canDeleteFacture, canEditDepense, canManageAssureurs, canManagePatients,
   canManageTarifs, canProcessLab, canRequestLab,
   getDefaultRoute, hasAccess, hasRouteAccess, roleLabels,
 } from './role-permissions';
@@ -173,5 +173,20 @@ describe('canDeleteFacture', () => {
 
   it('refuse sans profil connecté', () => {
     expect(canDeleteFacture(null, annulee)).toBe(false);
+  });
+});
+
+describe('facturation du séjour', () => {
+  it('est ouverte au médecin chef sans lui donner le module Facturation', () => {
+    expect(canBillSejour('medecin_chef')).toBe(true);
+    expect(hasAccess('medecin_chef', 'facturation')).toBe(false);
+    expect(hasRouteAccess('medecin_chef', '/facturation/nouvelle')).toBe(false);
+  });
+
+  it('reste réservée à la caisse et au médecin chef', () => {
+    for (const role of TOUS_LES_ROLES) {
+      const autorise = ['super_admin', 'admin', 'caissier', 'medecin_chef'].includes(role);
+      expect(canBillSejour(role)).toBe(autorise);
+    }
   });
 });
